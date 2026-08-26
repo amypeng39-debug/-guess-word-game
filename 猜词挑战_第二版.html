@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>猜词挑战</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:linear-gradient(145deg,#f6f3ff,#eef7ff);color:#202124}
+.app{max-width:520px;margin:auto;min-height:100vh;padding:20px 16px}
+.logo{text-align:center;font-size:42px}.title{text-align:center;font-size:30px;font-weight:800;margin:2px 0}.sub{text-align:center;color:#6b7280;margin-bottom:18px}
+.card{background:#fff;border-radius:24px;padding:20px;box-shadow:0 10px 35px #00000012}
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:16px}.stat{background:#f7f7f8;border-radius:14px;text-align:center;padding:10px}.stat b{display:block;font-size:20px}.stat span{font-size:12px;color:#777}
+.timer{height:10px;background:#eee;border-radius:20px;overflow:hidden;margin:12px 0 18px}.bar{height:100%;width:100%;background:#222;transition:width 1s linear}
+.hint{padding:14px;margin:9px 0;border-radius:15px;background:#f4f4f5;font-size:17px}.answer{display:flex;gap:8px;margin-top:18px}
+input{flex:1;min-width:0;padding:14px;border:1px solid #d1d5db;border-radius:14px;font-size:17px}button{border:0;border-radius:14px;padding:14px 17px;font-size:16px;font-weight:750}
+.primary{width:100%;background:#222;color:#fff;margin-top:12px}.secondary{background:#eee;color:#222;width:100%;margin-top:10px}.msg{text-align:center;min-height:26px;margin-top:12px;font-weight:700}.hidden{display:none}
+.center{text-align:center}.big{font-size:52px;font-weight:900;margin:8px}.badge{display:inline-block;background:#eee;padding:7px 12px;border-radius:99px;font-size:13px}.small{text-align:center;color:#777;font-size:12px;margin:16px}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="logo">🧠</div><div class="title">猜词挑战</div><div class="sub">60 秒 · 看你能拿多少分</div>
+
+<div id="home" class="card">
+<h2>怎么玩？</h2>
+<p>根据三个提示猜出答案。答对得分，连续答对会增加 Combo。</p>
+<p>💡 小技巧：先看最容易的提示，不要在一个题上浪费太久。</p>
+<button class="primary" onclick="start()">开始挑战</button>
+</div>
+
+<div id="game" class="card hidden">
+<div class="stats">
+<div class="stat"><b id="score">0</b><span>得分</span></div>
+<div class="stat"><b id="combo">0</b><span>Combo</span></div>
+<div class="stat"><b id="qnum">1</b><span>题目</span></div>
+</div>
+<div class="timer"><div id="bar" class="bar"></div></div>
+<div id="hints"></div>
+<div class="answer"><input id="ans" placeholder="输入答案" autocomplete="off"><button onclick="check()">提交</button></div>
+<div id="msg" class="msg"></div>
+</div>
+
+<div id="result" class="card center hidden">
+<div class="badge">本局结束</div><h2>你的成绩</h2>
+<div class="big" id="final">0</div>
+<p>历史最高：<b id="best">0</b></p>
+<button class="primary" onclick="start()">再玩一次</button>
+<button class="secondary" onclick="share()">分享成绩</button>
+</div>
+<div class="small">第一版独立小游戏原型 · 下一步可以加入 AI 出题和英文模式</div>
+</div>
+
+<script>
+const data=[
+["兔子",["我喜欢吃胡萝卜","我跑得很快","我有长耳朵"]],
+["咖啡",["很多人早上需要它","通常有香味","可以加牛奶"]],
+["飞机",["可以飞到很远的地方","机场里很多","有机翼"]],
+["西瓜",["夏天很受欢迎","里面通常是红色","外面是绿色"]],
+["熊猫",["黑白相间","喜欢吃竹子","中国很有名"]],
+["月亮",["晚上经常能看到","会有阴晴圆缺","围绕地球运行"]],
+["足球",["有两个球门","很多人一起踢","世界杯很有名"]],
+["手机",["可以打电话","可以拍照","很多人每天都在用"]],
+["海豚",["生活在海里","很聪明","会跃出水面"]],
+["冰淇淋",["需要冷藏","夏天很受欢迎","有很多口味"]],
+["太阳",["白天经常能看到","给地球提供光和热","是一颗恒星"]],
+["大熊猫",["黑白相间","喜欢竹子","中国国宝"]],
+["火车",["在轨道上运行","车站里可以乘坐","可以载很多人"]]
+];
+let cur,rest,score,combo,time,qnum,timer;
+const $=id=>document.getElementById(id);
+function start(){
+$("home").classList.add("hidden");$("result").classList.add("hidden");$("game").classList.remove("hidden");
+rest=[...data];score=0;combo=0;time=60;qnum=0;
+$("score").textContent=0;$("combo").textContent=0;next();
+clearInterval(timer);timer=setInterval(()=>{time--; $("bar").style.width=(time/60*100)+"%";if(time<=0)finish()},1000);
+}
+function next(){
+if(!rest.length)rest=[...data];cur=rest.splice(Math.floor(Math.random()*rest.length),1)[0];qnum++;
+$("qnum").textContent=qnum;$("hints").innerHTML=cur[1].map((x,i)=>`<div class="hint">${i+1}. ${x}</div>`).join("");
+$("ans").value="";$("msg").textContent="";$("ans").focus();
+}
+function check(){
+let v=$("ans").value.trim();if(!v)return;
+if(v===cur[0]){
+combo++;let p=10+Math.min(combo-1,5)*2;score+=p;
+$("score").textContent=score;$("combo").textContent=combo;$("msg").textContent="🎉 答对了！ +"+p;
+setTimeout(next,300);
+}else{combo=0;$("combo").textContent=0;$("msg").textContent="再想想，再试一次！"}
+}
+$("ans").addEventListener("keydown",e=>{if(e.key==="Enter")check()});
+function finish(){
+clearInterval(timer);$("game").classList.add("hidden");$("result").classList.remove("hidden");
+$("final").textContent=score;let old=+(localStorage.best||0),best=Math.max(old,score);localStorage.best=best;$("best").textContent=best;
+}
+async function share(){
+let text="我在「猜词挑战」60秒拿了 "+score+" 分！你能超过我吗？";
+if(navigator.share)try{await navigator.share({title:"猜词挑战",text})}catch(e){}else alert(text);
+}
+</script>
+</body></html>
